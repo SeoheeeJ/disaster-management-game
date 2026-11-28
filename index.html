@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>방역 상황실 - 감염병 대응 시뮬레이션</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="intro" class="hidden">
+    <div id="intro-menu" class="hidden">
+      <div class="menu-card">
+        <div class="menu-kicker">DISASTER MANAGEMENT ACADEMY</div>
+        <h1>재난관리 훈련원</h1>
+        <h2>최종 과제 · 감염병 재난관리관</h2>
+        <p>무작위로 발령되는 나라와 시대에서 재난관리관의 임기를 완주하는 것이 과제입니다(대응은 최대 24주). 재난관리관은 재난이 터진 뒤에만 일하지 않습니다. 평시의 예방부터 대비, 대응, 복구까지 모든 것이 임기입니다.</p>
+        <button id="im-full" class="primary">입교하기 · 전체 브리핑과 연습 (약 3분)</button>
+        <button id="im-quick">요약만 · 핵심 5장면</button>
+        <button id="im-direct">바로 발령 추첨</button>
+        <div class="note">가상의 훈련원과 인물이 나오는 이야기입니다. 처음이라면 전체 브리핑을 권합니다.</div>
+      </div>
+    </div>
+    <div id="intro-stage" class="hidden">
+      <div class="intro-top"><span id="intro-chapter"></span><span id="intro-dots"></span><button id="intro-skip">건너뛰기 ▸▸</button></div>
+      <div id="intro-body"></div>
+      <div class="intro-dialog">
+        <canvas id="intro-avatar" width="16" height="16"></canvas>
+        <div class="intro-text"><b id="intro-who"></b><p id="intro-line"></p><span class="note" id="intro-hint"></span></div>
+      </div>
+      <div class="intro-nav"><button id="intro-back">◂ 이전</button><button id="intro-next" class="primary">다음 ▸</button></div>
+    </div>
+  </div>
+  <section id="appoint" class="hidden">
+    <div class="appcard">
+      <div class="app-band"><span>재난관리관 발령장 · 최종 과제</span><span id="ap-no"></span></div>
+      <div class="app-body">
+        <div class="app-top">
+          <div>
+            <div class="note" id="ap-sub"></div>
+            <div class="app-name" id="ap-country"></div>
+            <div class="app-line" id="ap-line"></div>
+          </div>
+          <div class="app-badges"><span id="ap-rarity" class="rarity"></span><span id="ap-stars" class="stars"></span><span class="note" title="정책 없이 24주를 돌렸을 때의 위험(확산 속도, 병상 초과, 사망)으로 정한 값입니다.">예상 난이도</span></div>
+        </div>
+        <p id="ap-note"></p>
+        <div class="chips" id="ap-traits"></div>
+        <div class="app-grid" id="ap-grid"></div>
+        <table class="probtable" id="ap-prob"></table>
+        <div class="note">나라·시대·병원체 수치는 학습용으로 단순화한 값이며 실제 통계가 아닙니다. 확률은 덱 안에서 뽑힐 가능성입니다.</div>
+        <div class="app-actions">
+          <span class="seedbox">시드 <input type="number" id="seed" min="1" step="1">
+            <button id="load-seed">불러오기</button>
+            <button id="redraw">다시 뽑기</button></span>
+          <button id="ap-help">도움말</button>
+          <button id="ap-brief">브리핑 다시 보기</button>
+          <button id="start" class="primary">임기 시작</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="history"></div>
+  </section>
+
+  <div id="roll" class="hidden"><div class="rollbox">
+    <div class="app-band"><span>인사 발령 추첨</span><span id="roll-no"></span></div>
+    <div class="rollbody">
+      <div class="rrow"><small>나라</small><div class="reel" id="roll-country"></div><div class="rprob" id="roll-cp"></div></div>
+      <div class="rrow"><small>시대</small><div class="reel" id="roll-era"></div><div class="rprob" id="roll-ep"></div></div>
+      <div class="rrow"><small>특성 카드</small><div class="reel small" id="roll-trait"></div></div>
+      <div class="rrow"><small>병원체</small><div class="reel small mystery">? ? ?</div></div>
+      <button id="roll-skip">건너뛰기</button>
+    </div>
+  </div></div>
+
+  <div id="game" class="hidden">
+    <header id="topbar">
+      <div class="brand"><b>방역 상황실</b><span id="tb-sub"></span></div>
+      <div class="alert a0" id="alert"><small>위기경보</small><b id="alert-name"></b><span id="alert-why"></span></div>
+      <div id="phasebar"></div>
+      <div class="weekbox" title="대응은 첫 환자 발생 뒤 최대 24주입니다. 6주 이상 지나 현재 감염자가 인구의 0.05% 미만이 되면 일찍 끝납니다. 평시·대비 기간은 24주에 포함되지 않습니다."><b id="week">0</b><small id="week-unit">/ 24주</small></div>
+      <div id="weekmap"></div>
+      <div class="speeds"><span id="sp-btns"></span><button id="ff">결정까지 »</button><button id="next">다음 주</button></div>
+      <div class="tools">
+        <button id="laws-btn">법·제도</button><button id="calc-btn">계산기</button><button id="sound">♪ 소리</button><button id="help-btn">도움말</button>
+        <button id="reset">처음부터</button><button id="new-scenario">새 조건</button>
+      </div>
+    </header>
+
+    <div id="dash">
+      <section id="col-map">
+        <div class="panel profile">
+          <div class="pf-line1"><b id="sc-title"></b><span class="note" id="sc-goal"></span></div>
+          <div class="note" id="sc-pathogen"></div>
+          <div class="note"><span id="sc-era"></span> · <span id="sc-country"></span></div>
+          <div class="chips" id="sc-traits"></div>
+        </div>
+        <div class="panel map-panel">
+          <div id="map-tools" class="only-resp"></div>
+          <canvas id="map"></canvas>
+          <div id="zone-bar" class="only-resp"></div>
+          <div id="warn"></div>
+          <div class="legend"><i style="background:#c9d3cf"></i>감수성자 <i style="background:#e8b04a"></i>잠복
+            <i style="background:#d9622b"></i>경증 <i style="background:#8b1c3f"></i>중증 <i style="background:#2a8f86"></i>회복
+            <i style="background:#7aa7d9"></i>면역 <i style="background:#2b2f3a"></i>사망
+            <span class="note">· 점 하나 = 주민 1명 (번지는 모습은 연출). 집중 보기에서는 건강한 사람 점을 숨기고, 히트맵은 붉을수록 감염자가 많은 곳입니다.</span></div>
+        </div>
+        <div class="kpis only-resp" id="kpis">
+          <div class="kpi"><span>누적 발생 비율</span><b id="m-cum"></b></div>
+          <div class="kpi"><span>유병률</span><b id="m-prev"></b></div>
+          <div class="kpi"><span>중증화율</span><b id="m-sev"></b></div>
+          <div class="kpi"><span>치명률</span><b id="m-cfr"></b></div>
+          <div class="kpi"><span id="dead-label">사망</span><b id="m-dead"></b></div>
+        </div>
+        <div class="panel formula only-resp" id="formula">
+          <span class="fl">R0 = 접촉 <b id="f-contacts"></b> × 확률 <b id="f-p"></b> × 기간 <b id="f-days"></b> = <b id="r0"></b></span>
+          <span class="fl">Rt = R0 × 감수성자 <b id="f-s"></b> = <b class="big" id="rt"></b> <span class="note" id="rt-note"></span></span>
+        </div>
+      </section>
+
+      <section id="col-charts">
+        <div class="panel only-prep" id="briefing"></div>
+        <div class="panel chart only-resp"><canvas id="chart-cur"></canvas></div>
+        <div class="panel chart only-resp"><canvas id="chart-cum"></canvas></div>
+        <div class="panel chart only-resp"><canvas id="chart-icu"></canvas></div>
+        <div class="panel chart only-resp"><canvas id="chart-rt"></canvas></div>
+      </section>
+
+      <aside id="col-ctl">
+        <div class="panel status" id="status">
+          <div class="gauge" title="경제 수준: 100에서 시작해 정책 비용과 유행 피해로 줄어듭니다. 0 아래는 경제 위기(최저 -50)입니다."><span>경제</span><div class="bar"><i id="econ-bar"></i></div><b id="econ-num"></b></div>
+          <div class="gauge" title="시민이 방역 지침을 따르는 정도(0~100)입니다. 낮을수록 모든 정책의 효과가 줄어듭니다."><span>협조도</span><div class="bar"><i id="comp-bar"></i></div><b id="comp-num"></b></div>
+          <div class="budget">예산 <b id="budget"></b> <span class="note">(주당 +<span id="income"></span>) · 협조도에 따른 정책 효과 <b id="eff-factor"></b></span></div>
+        </div>
+        <div class="panel only-resp" id="research"></div>
+        <div class="panel only-resp" id="policies"></div>
+        <div class="panel only-prep" id="prep"></div>
+      </aside>
+    </div>
+
+    <footer id="bottombar">
+      <div class="news"><span class="live">속보</span><span id="ticker-text"></span></div>
+      <div class="tipbar">
+        <b>깨알상식</b><span class="chip" id="tip-tag"></span>
+        <span id="tip-text"></span>
+        <button id="tip-next">다음 »</button>
+      </div>
+      <span class="note" id="tip-src"></span>
+    </footer>
+  </div>
+
+  <div id="help-hint" class="helphint hidden">화면이 낯설다면 여기를 눌러 보세요 ▴</div>
+  <div id="tour" class="tourbox hidden"><div class="tour-body"><b id="tour-title"></b><p id="tour-text"></p></div>
+    <div class="tour-nav"><span id="tour-count"></span><button id="tour-prev" class="sm">◂ 이전</button><button id="tour-next" class="primary sm">다음 ▸</button><button id="tour-end" class="sm">끝내기</button></div></div>
+  <div id="coach" class="coach hidden"><canvas id="coach-avatar" width="16" height="16"></canvas><div class="coach-body"><b>교관</b><p id="coach-text"></p>
+    <div class="coach-btns"><button id="coach-next" class="primary sm">다음</button><button id="coach-skip" class="sm">연습 건너뛰기</button></div></div></div>
+  <div id="calc" class="calc hidden"></div>
+  <div id="report"></div>
+  <div id="modal" class="hidden"><div id="modal-box"></div></div>
+  <script src="model.js"></script>
+  <script src="fmt.js"></script>
+  <script src="deck.js"></script>
+  <script src="scenario.js"></script>
+  <script src="research.js"></script>
+  <script src="policies.js"></script>
+  <script src="events.js"></script>
+  <script src="game.js"></script>
+  <script src="score.js"></script>
+  <script src="quizbank.js"></script>
+  <script src="quiz.js"></script>
+  <script src="calc.js"></script>
+  <script src="chart.js"></script>
+  <script src="alert.js"></script>
+  <script src="sound.js"></script>
+  <script src="mapdata.js"></script>
+  <script src="map.js"></script>
+  <script src="mapdraw.js"></script>
+  <script src="zones.js"></script>
+  <script src="tips.js"></script>
+  <script src="anim.js"></script>
+  <script src="share.js"></script>
+  <script src="ui-policy.js"></script>
+  <script src="ui-modal.js"></script>
+  <script src="laws.js"></script>
+  <script src="phases.js"></script>
+  <script src="ui-prep.js"></script>
+  <script src="ui-laws.js"></script>
+  <script src="aar.js"></script>
+  <script src="ui-aar.js"></script>
+  <script src="intro.js"></script>
+  <script src="ui-intro.js"></script>
+  <script src="ui-coach.js"></script>
+  <script src="help.js"></script>
+  <script src="ui-appoint.js"></script>
+  <script src="ui-zone.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>
